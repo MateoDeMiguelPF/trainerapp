@@ -15,7 +15,7 @@ R('<title>TrainerApp</title>', '''<title>TrainerApp</title>
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="/supabase.js"></script>
 <script src="/config.js"></script>
 <script src="/shim.js"></script>''')
 s = re.sub(r'<meta name="claude:search"[^>]*>\n?', '', s)
