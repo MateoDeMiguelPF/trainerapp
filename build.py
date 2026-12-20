@@ -62,5 +62,7 @@ R("$('#vidFile').addEventListener('change',async ev=>{", r"""$('#restoreFile').a
 $('#vidFile').addEventListener('change',async ev=>{""")
 
 R('<button class="sm ghost" data-a="dlVids">⬇️ Videos (zip)</button>', '')
-open('/mnt/project-files/app-web/index.html', 'w').write(s)
+import os
+out=os.environ.get('OUT','/home/user/trainerapp/public/index.html')
+open(out, 'w').write(s)
 print('ok', n, n2)
