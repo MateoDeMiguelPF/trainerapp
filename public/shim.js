@@ -89,7 +89,15 @@
   }
 
   let resolveReady; const ready = new Promise((r) => (resolveReady = r)); let started = false;
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('La base de datos no respondió a tiempo.')), ms))]);
   async function afterLogin() {
+    try { await withTimeout(loadProfile(), 12000); } catch (e) {
+      const el = authScreen(`<form>${brand}<p>No se pudo cargar tu cuenta.</p><p class="err">${esc(e?.message || e)}</p><button class="pri" type="button" id="taRe">Reintentar</button><button class="lnk" type="button" id="taOut">Salir</button></form>`);
+      el.querySelector('#taRe').onclick = () => location.reload();
+      el.querySelector('#taOut').onclick = () => signOut();
+    }
+  }
+  async function loadProfile() {
     let { data, error } = await sb.from('profiles').select('role,client_code').eq('user_id', session.user.id).maybeSingle();
     if (!error && !data) { const r = await sb.rpc('ensure_profile'); if (!r.error) ({ data, error } = await sb.from('profiles').select('role,client_code').eq('user_id', session.user.id).maybeSingle()); else error = r.error; }
     if (error || !data) {
@@ -104,7 +112,7 @@
     hideAuth();
     if (!started) { started = true; resolveReady(); setTimeout(pushInit, 1500); } else location.reload();
   }
-  async function signOut() { await pushOff(true); await sb.auth.signOut(); try { localStorage.removeItem('myCode'); } catch (e) {} location.hash = ''; location.reload(); }
+  async function signOut() { await withTimeout(pushOff(true), 3000).catch(() => {}); await sb.auth.signOut(); try { localStorage.removeItem('myCode'); } catch (e) {} location.hash = ''; location.reload(); }
 
   // Importante: no llamar a Supabase dentro de este aviso (se traba); se difiere con setTimeout
   let decided = false;
