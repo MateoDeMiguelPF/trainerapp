@@ -84,7 +84,40 @@
       ev.preventDefault();
       const { error } = await sb.rpc('claim_code', { code: $('#taC').value });
       if (error) { $('#taErr').textContent = msgOf(error); return; }
-      afterLogin();
+      needPhoto = true; afterLogin();
+    };
+  }
+
+  /* ---------- foto de perfil (selfie) al registrarse ---------- */
+  let needPhoto = false;
+  function photoData(file) {
+    return new Promise((res, rej) => {
+      const u = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { const n = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 320; c.getContext('2d').drawImage(im, (im.naturalWidth - n) / 2, (im.naturalHeight - n) / 2, n, n, 0, 0, 320, 320); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.82)); };
+      im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); };
+      im.src = u;
+    });
+  }
+  function showPhoto() {
+    let data = null;
+    const el = authScreen(`<form id="taF">${brand}<p><b>Tu foto de perfil</b></p><p>Sácate una selfie para que tu entrenador te reconozca. Se ve en tu perfil y en tu pantalla de inicio.</p>
+      <div id="taPh" style="width:160px;height:160px;margin:8px auto;border-radius:50%;border:4px solid #1fd65f;background:#151816;display:grid;place-items:center;overflow:hidden;font-size:54px">📸</div>
+      <input type="file" id="taCam" accept="image/*" capture="user" hidden><input type="file" id="taGal" accept="image/*" hidden>
+      <button class="pri" type="button" id="taShot">📸 Sacar selfie</button><button class="lnk" type="button" id="taPick">Elegir una foto de la galería</button>
+      <div class="err" id="taErr" role="alert"></div><button class="pri" type="submit" id="taSave" disabled>Guardar y entrar</button></form>`);
+    el.querySelector('#taShot').onclick = () => el.querySelector('#taCam').click();
+    el.querySelector('#taPick').onclick = () => el.querySelector('#taGal').click();
+    const pick = async (ev) => {
+      const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+      try { data = await photoData(f); $('#taPh').innerHTML = `<img src="${data}" alt="Tu foto" style="width:100%;height:100%;object-fit:cover">`; $('#taSave').disabled = false; $('#taShot').textContent = '📸 Sacar otra'; $('#taErr').textContent = ''; }
+      catch (e) { $('#taErr').textContent = 'No se pudo leer la foto. Prueba con otra.'; }
+    };
+    el.querySelector('#taCam').onchange = pick; el.querySelector('#taGal').onchange = pick;
+    el.querySelector('#taF').onsubmit = async (ev) => {
+      ev.preventDefault(); if (!data) return; const btn = $('#taSave'); btn.disabled = true; btn.textContent = 'Guardando…';
+      const { error } = await sb.rpc('doc_merge', { c: 'logs', i: session.user.id, patch: { clientId: profile.client_code, photo: data, photoAt: new Date().toISOString() } });
+      if (error) { $('#taErr').textContent = msgOf(error); btn.disabled = false; btn.textContent = 'Guardar y entrar'; return; }
+      enterApp();
     };
   }
 
@@ -109,6 +142,10 @@
     profile = data;
     if (profile.role === 'client' && !profile.client_code) { showCode(); return; }
     if (profile.role === 'client') { try { localStorage.setItem('myCode', JSON.stringify(profile.client_code)); } catch (e) {} }
+    if (profile.role === 'client' && needPhoto) { needPhoto = false; showPhoto(); return; }
+    enterApp();
+  }
+  function enterApp() {
     hideAuth();
     if (!started) { started = true; resolveReady(); setTimeout(pushInit, 1500); } else location.reload();
   }
