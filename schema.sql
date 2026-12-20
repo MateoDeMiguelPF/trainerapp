@@ -139,3 +139,11 @@ drop policy if exists videos_trainer_write on storage.objects;
 create policy videos_trainer_write on storage.objects for all
   using (bucket_id = 'videos' and public.is_trainer())
   with check (bucket_id = 'videos' and public.is_trainer());
+
+-- Permisos para la app (los proyectos nuevos de Supabase no los dan solos)
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant execute on function public.is_trainer(), public.my_code(), public.ensure_profile(), public.claim_code(text),
+  public.jsonb_deep_merge(jsonb, jsonb), public.can_read(text, text, jsonb), public.can_write(text, text, jsonb),
+  public.doc_merge(text, text, jsonb) to authenticated;
