@@ -426,7 +426,7 @@ const go=h=>{if(location.hash!=='#'+h)location.hash=h;else route()};
 if(S.navOpen===undefined){const v=store.get('navOpen');S.navOpen=v==null?innerWidth>=900:!!v}
 function render(){
   if(pickFor)pickClose();
-  const navHTML=`<button data-a="nav" data-h="inicio" class="${S.view==='trainer'&&S.tview==='home'?'on':''}">🏠 Inicio</button><button data-a="nav" data-h="entrenador" class="${S.view==='trainer'&&S.tview==='plans'?'on':''}">Planes</button><button data-a="nav" data-h="finanzas" class="${S.view==='trainer'&&S.tview==='fin'?'on':''}">Finanzas</button><button data-a="nav" data-h="bandeja" class="${S.view==='trainer'&&S.tview==='inbox'?'on':''}">📥 Bandeja${(()=>{const n=waPending()+alertPending().length+chatUnreadT();return n?`<span class="navb">${n>9?'9+':n}</span>`:''})()}</button><button data-a="nav" data-h="biblioteca" class="${S.view==='trainer'&&S.tview==='lib'?'on':''}">Biblioteca</button><button data-a="toClient" class="${S.view==='client'?'on':''}">Vista cliente</button><button data-a="signout" class="sidex">Cerrar sesión</button>`;
+  const navHTML=`<button data-a="nav" data-h="inicio" class="${S.view==='trainer'&&S.tview==='home'?'on':''}">🏠 Inicio</button><button data-a="nav" data-h="entrenador" class="${S.view==='trainer'&&S.tview==='plans'?'on':''}">Planes</button><button data-a="nav" data-h="finanzas" class="${S.view==='trainer'&&S.tview==='fin'?'on':''}">Finanzas</button><button data-a="nav" data-h="bandeja" class="${S.view==='trainer'&&S.tview==='inbox'?'on':''}">📥 Bandeja${(()=>{const n=waPending()+alertPending().length+chatUnreadT();return n?`<span class="navb">${n>9?'9+':n}</span>`:''})()}</button><button data-a="nav" data-h="biblioteca" class="${S.view==='trainer'&&S.tview==='lib'?'on':''}">Biblioteca</button><button data-a="toClient" class="${S.view==='client'?'on':''}">Vista cliente</button><button data-a="pushOn" class="sidex">🔔 Avisos al celular</button><button data-a="signout" class="sidex">Cerrar sesión</button>`;
   const cc=cMenu()&&S.clients.find(x=>x.id===S.clientId);
   const sideMode=(S.trainer&&!S.asClient&&S.view==='trainer')||(S.trainer&&!S.asClient&&!cc)||!!cc;
   $('#roles').innerHTML=S.asClient?`<button data-a="backTrainer" class="on">← Volver a entrenador</button>`:'';
@@ -962,7 +962,7 @@ function planPrintHTML(p){const c=S.clients.find(x=>x.id===p.clientId)||{name:p.
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Plan ${e(c.name)} · ${e(mName(p.month))}</title><style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;color:#111;margin:24px}header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1fd65f;padding-bottom:8px;margin-bottom:12px}h1{margin:0;font-size:26px}h1 span{color:#139a44}h2{font-size:18px;margin:18px 0 6px}h3{font-size:14px;margin:10px 0 4px}table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}th:nth-child(1){width:15%}th:nth-child(2){width:24%}th:nth-child(3){width:12%}th:nth-child(4){width:6%}th:nth-child(5){width:10%}th:nth-child(6){width:10%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f1f1f1}.n{font-size:12px;color:#444;margin:0 0 6px}section{page-break-inside:avoid}@media print{body{margin:10mm}section{break-inside:avoid}}</style></head><body><header><div><h1>Trainer<span>App</span></h1><div>${e(c.name)}${c.goal?' · '+e(c.goal):''}</div></div><div><b>${e(mName(p.month))}</b></div></header>${wk}<script>addEventListener('load',()=>setTimeout(()=>print(),300))<\/script></body></html>`}
 const cMenu=()=>S.view==='client'&&(!S.trainer||S.asClient)&&!!S.clientId;
 function clientNav(c){const b=(t,l)=>`<button data-a="ctab" data-t="${t}" class="${S.ctab===t?'on':''}">${l}</button>`;const n=chatUnreadC(c.id);
-  return b('hoy','🏠 Hoy')+b('plan','📅 Mi plan')+`<button data-a="ctab" data-t="chat" class="${S.ctab==='chat'?'on':''}">💬 Chat${n?`<span class="navb">${n>9?'9+':n}</span>`:''}</button>`+b('prog','📈 Mi progreso')+b('ev','🩺 Evaluaciones')+b('pay','💳 Mis pagos')+(S.asClient?'':`<button data-a="signout" class="sidex">Cerrar sesión</button>`)}
+  return b('hoy','🏠 Hoy')+b('plan','📅 Mi plan')+`<button data-a="ctab" data-t="chat" class="${S.ctab==='chat'?'on':''}">💬 Chat${n?`<span class="navb">${n>9?'9+':n}</span>`:''}</button>`+b('prog','📈 Mi progreso')+b('ev','🩺 Evaluaciones')+b('pay','💳 Mis pagos')+(S.asClient?'':`<button data-a="pushOn" class="sidex">🔔 Avisos al celular</button><button data-a="signout" class="sidex">Cerrar sesión</button>`)}
 function homeHTML(){
   const nx=mShift(CUR,1),sn=waSent(),wl=waList().filter(a=>!sn[a.id]),ap=alertPending(),un=chatUnreadT();
   const act=S.clients.filter(c=>Object.values(S.plans).some(p=>p.clientId===c.id&&p.month===CUR));
@@ -1466,7 +1466,7 @@ $('#restoreFile').addEventListener('change',async ev=>{
   (o.logs||[]).forEach((x,i)=>{if(x?.clientId)put('logs','old:'+x.clientId+':'+i,x)});
   if(!confirm(`Se van a cargar ${W.length} registros de la copia (${(o.clients||[]).length} clientes, ${Object.keys(o.plans||{}).length} planes). Lo que tenga el mismo nombre se reemplaza. ¿Seguir?`))return;
   let ok=0,bad=0;flash('Restaurando… no cierres la página.');
-  for(const [col,id,data] of W){try{await db.doc(col+'/'+id).set(data);ok++}catch(e){bad++}}
+  window.TA_quiet=true;for(const [col,id,data] of W){try{await db.doc(col+'/'+id).set(data);ok++}catch(e){bad++}}window.TA_quiet=false;
   flash(bad?`Listo: ${ok} registros cargados, ${bad} con error.`:`Listo: ${ok} registros cargados.`,!!bad)});
 $('#vidFile').addEventListener('change',async ev=>{
   const f=ev.target.files[0];ev.target.value='';if(!f||!editing)return;
@@ -1528,6 +1528,7 @@ document.addEventListener('click',async ev=>{
     case 'nav':{const h=b.dataset.h,f=()=>{if(innerWidth<900)S.navOpen=false;go(h)};if(h==='entrenador'||confirmLeave(f))f();break}
     case 'restore':$('#restoreFile').click();break;
     case 'signout':if(window.TA)TA.signOut();break;
+    case 'pushOn':if(window.TA)TA.pushPrompt();break;
     case 'toClient':{const f=()=>{if(innerWidth<900)S.navOpen=false;S.asClient=true;S._trainerClient=S.clientId;S.clientId=null;S.week=null;S.ctab='hoy';openVid.clear();modal('');history.replaceState(null,'',location.pathname+location.search+'#cliente');route();scrollTo(0,0)};if(confirmLeave(f))f();break}
     case 'backTrainer':S.asClient=false;S.clientId=S._trainerClient||null;S.week=null;S.ctab='hoy';openVid.clear();go('entrenador');scrollTo(0,0);break;
     case 'preview':{const id=b.dataset.id;const f=()=>{S.week=null;go('c-'+id)};modal('');if(confirmLeave(f))f();break}

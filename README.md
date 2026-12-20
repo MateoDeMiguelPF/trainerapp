@@ -23,3 +23,10 @@ Misma app que el artifact de Claude, conectada a Supabase (login, base de datos,
 - Entrenador: todo.
 - Cliente: su ficha, sus planes, su cuenta de pagos (acct), su chat y respuestas, biblioteca, mensajes para todos o para él; escribe solo su propio registro (logs/<su id>) con su código.
 - Diagnóstico, finanzas, evaluaciones y plantillas: solo entrenador.
+
+## Avisos al celular (Web Push)
+- `src/worker.js`: el Worker de Cloudflare sirve `public/` y atiende `POST /api/push` (cifra y firma los avisos con WebCrypto, sin dependencias).
+- Supabase decide a quién se puede avisar (`push_targets` en `schema.sql`): un cliente solo al entrenador; el entrenador a sus clientes.
+- `public/sw.js` muestra el aviso; `public/shim.js` pide permiso y detecta qué escritura merece aviso.
+- La clave privada va como **Secret** `VAPID_PRIVATE` en Cloudflare (Workers → trainerapp → Settings → Variables and Secrets). La pública está en `wrangler.jsonc` y `public/config.js`.
+- En iPhone los avisos funcionan solo con la app agregada a la pantalla de inicio (iOS 16.4 o más nuevo).

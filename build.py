@@ -27,11 +27,11 @@ assert '/_blob/${' not in s, 'quedó algún /_blob/'
 
 # 3) cliente: "Cerrar sesión" en lugar de "Cambiar código"
 R("""(S.asClient?'':`<button data-a="logout" class="sidex">Cambiar código</button>`)""",
-  """(S.asClient?'':`<button data-a="signout" class="sidex">Cerrar sesión</button>`)""")
+  """(S.asClient?'':`<button data-a="pushOn" class="sidex">🔔 Avisos al celular</button><button data-a="signout" class="sidex">Cerrar sesión</button>`)""")
 # 4) entrenador: "Cerrar sesión" al final del menú
 R("""data-a="toClient" class="${S.view==='client'?'on':''}">Vista cliente</button>`;""",
-  """data-a="toClient" class="${S.view==='client'?'on':''}">Vista cliente</button><button data-a="signout" class="sidex">Cerrar sesión</button>`;""")
-R("    case 'toClient':", "    case 'signout':if(window.TA)TA.signOut();break;\n    case 'toClient':")
+  """data-a="toClient" class="${S.view==='client'?'on':''}">Vista cliente</button><button data-a="pushOn" class="sidex">🔔 Avisos al celular</button><button data-a="signout" class="sidex">Cerrar sesión</button>`;""")
+R("    case 'toClient':", "    case 'signout':if(window.TA)TA.signOut();break;\n    case 'pushOn':if(window.TA)TA.pushPrompt();break;\n    case 'toClient':")
 
 # 5) restaurar copia de seguridad (pasar los datos de la versión anterior)
 R("""<button class="sm" data-a="dlBackup">⬇️ Copia completa</button>""",
@@ -57,7 +57,7 @@ R("$('#vidFile').addEventListener('change',async ev=>{", r"""$('#restoreFile').a
   (o.logs||[]).forEach((x,i)=>{if(x?.clientId)put('logs','old:'+x.clientId+':'+i,x)});
   if(!confirm(`Se van a cargar ${W.length} registros de la copia (${(o.clients||[]).length} clientes, ${Object.keys(o.plans||{}).length} planes). Lo que tenga el mismo nombre se reemplaza. ¿Seguir?`))return;
   let ok=0,bad=0;flash('Restaurando… no cierres la página.');
-  for(const [col,id,data] of W){try{await db.doc(col+'/'+id).set(data);ok++}catch(e){bad++}}
+  window.TA_quiet=true;for(const [col,id,data] of W){try{await db.doc(col+'/'+id).set(data);ok++}catch(e){bad++}}window.TA_quiet=false;
   flash(bad?`Listo: ${ok} registros cargados, ${bad} con error.`:`Listo: ${ok} registros cargados.`,!!bad)});
 $('#vidFile').addEventListener('change',async ev=>{""")
 

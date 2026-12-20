@@ -102,9 +102,9 @@
     if (profile.role === 'client' && !profile.client_code) { showCode(); return; }
     if (profile.role === 'client') { try { localStorage.setItem('myCode', JSON.stringify(profile.client_code)); } catch (e) {} }
     hideAuth();
-    if (!started) { started = true; resolveReady(); } else location.reload();
+    if (!started) { started = true; resolveReady(); setTimeout(pushInit, 1500); } else location.reload();
   }
-  async function signOut() { await sb.auth.signOut(); try { localStorage.removeItem('myCode'); } catch (e) {} location.hash = ''; location.reload(); }
+  async function signOut() { await pushOff(true); await sb.auth.signOut(); try { localStorage.removeItem('myCode'); } catch (e) {} location.hash = ''; location.reload(); }
 
   // Importante: no llamar a Supabase dentro de este aviso (se traba); se difiere con setTimeout
   let decided = false;
@@ -179,16 +179,18 @@
       },
       async set(data, opts) {
         const prev = cache[col]?.get(id); const d = plain(data);
-        if (opts?.merge) { local(col, id, merge(prev || {}, d)); const { error } = await sb.rpc('doc_merge', { c: col, i: id, patch: d }); if (error) { local(col, id, prev); fail(error); } return; }
+        if (opts?.merge) { local(col, id, merge(prev || {}, d)); const { error } = await sb.rpc('doc_merge', { c: col, i: id, patch: d }); if (error) { local(col, id, prev); fail(error); } pushAfter(col, id, prev, merge(prev || {}, d), false); return; }
         local(col, id, d);
         const { error } = await sb.from('docs').upsert({ col, id, data: d, updated_at: new Date().toISOString() });
         if (error) { local(col, id, prev); fail(error); }
+        pushAfter(col, id, prev, d, true);
       },
       async update(patch) {
         const prev = cache[col]?.get(id); const d = plain(patch);
         local(col, id, merge(prev || {}, d));
         const { error } = await sb.rpc('doc_merge', { c: col, i: id, patch: d });
         if (error) { local(col, id, prev); fail(error); }
+        pushAfter(col, id, prev, merge(prev || {}, d), false);
       },
       async delete() {
         const prev = cache[col]?.get(id); local(col, id, undefined);
@@ -246,7 +248,101 @@
     },
   });
 
+  /* ---------- avisos al celular ---------- */
+  const vapid = window.TA_CONFIG?.vapid;
+  const canPush = () => !!vapid && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const keyBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+  const LS = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  let swReg = null;
+  async function swReady() { if (swReg) return swReg; if (!('serviceWorker' in navigator)) return null; try { swReg = await navigator.serviceWorker.register('/sw.js'); } catch (e) { swReg = null; } return swReg; }
+  async function pushSubscribe() {
+    const reg = await swReady(); if (!reg) throw new Error('sw');
+    let s = await reg.pushManager.getSubscription();
+    if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(vapid) });
+    const { error } = await sb.rpc('push_save', { sub: s.toJSON() }); if (error) throw error;
+  }
+  async function pushOff(silent) {
+    try { const reg = await swReady(); const s = await reg?.pushManager.getSubscription(); if (s) { await sb.rpc('push_delete', { p_endpoint: s.endpoint }); await s.unsubscribe(); } } catch (e) {}
+    if (!silent) bar(null);
+  }
+  function bar(html) {
+    let b = document.getElementById('taPushBar');
+    if (!html) { b?.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'taPushBar'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:520px;margin:0 auto;background:#111614;color:#eef5f0;border:1px solid #1fd65f;border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.5);font:15px/1.4 system-ui,sans-serif'; document.body.appendChild(b); }
+    b.innerHTML = html;
+    b.querySelectorAll('button').forEach((x) => { x.style.cssText = 'min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid #2a332e;background:#1b221e;color:#eef5f0;font:600 14px system-ui,sans-serif;cursor:pointer;margin:10px 8px 0 0'; });
+    b.querySelector('[data-p=on]')?.setAttribute('style', b.querySelector('[data-p=on]').getAttribute('style') + ';background:#1fd65f;color:#0b0d0c;border-color:#1fd65f');
+    b.querySelector('[data-p=on]')?.addEventListener('click', async () => {
+      try { const perm = await Notification.requestPermission(); if (perm !== 'granted') { bar('<b>Los avisos quedaron bloqueados.</b><br>Puedes activarlos desde la configuración del sitio en tu navegador.<br><button data-p=no>Entendido</button>'); return; } await pushSubscribe(); bar('<b>¡Listo! 🔔</b> Te vamos a avisar en este dispositivo.<br><button data-p=no>Cerrar</button>'); setTimeout(() => bar(null), 4000); }
+      catch (e) { bar('<b>No se pudieron activar los avisos.</b><br>Prueba de nuevo más tarde.<br><button data-p=no>Cerrar</button>'); }
+    });
+    b.querySelector('[data-p=later]')?.addEventListener('click', () => { LS.set('taPushLater', String(Date.now())); bar(null); });
+    b.querySelector('[data-p=no]')?.addEventListener('click', () => bar(null));
+  }
+  function pushPrompt(force) {
+    const why = profile?.role === 'trainer' ? 'mensajes, dudas, chequeos en rojo y observaciones de tus clientes' : 'mensajes de tu entrenador, respuestas a tus dudas y cambios en tu plan';
+    if (isIOS && !standalone()) { bar(`<b>🔔 Avisos en el iPhone</b><br>Para recibir avisos de ${why}, agrega la app a tu pantalla de inicio: toca <b>Compartir</b> ⬆️ y luego <b>Agregar a inicio</b>. Después ábrela desde ese ícono.<br><button data-p=later>Entendido</button>`); return; }
+    if (!canPush()) { if (force) bar('<b>Este navegador no admite avisos.</b><br>Prueba con Chrome, Edge o Safari actualizados.<br><button data-p=no>Cerrar</button>'); return; }
+    if (Notification.permission === 'denied') { if (force) bar('<b>Los avisos están bloqueados en este navegador.</b><br>Actívalos desde la configuración del sitio (el candado junto a la dirección).<br><button data-p=no>Cerrar</button>'); return; }
+    if (Notification.permission === 'granted') { pushSubscribe().then(() => { if (force) { bar('<b>Los avisos ya están activados 🔔</b><br><button data-p=no>Cerrar</button>'); setTimeout(() => bar(null), 4000); } }).catch(() => {}); return; }
+    bar(`<b>🔔 ¿Activamos los avisos?</b><br>Te avisamos en este dispositivo de ${why}, aunque tengas la app cerrada.<br><button data-p=on>Activar avisos</button><button data-p=later>Ahora no</button>`);
+  }
+  async function pushInit() {
+    await swReady();
+    if (canPush() && Notification.permission === 'granted') { pushSubscribe().catch(() => {}); return; }
+    const later = +LS.get('taPushLater') || 0;
+    if (Date.now() - later < 7 * 864e5) return;
+    pushPrompt(false);
+  }
+
+  // Qué escritura merece un aviso
+  async function pushSend(to, title, body, url, tag) {
+    try {
+      const { data } = await sb.auth.getSession(); const tok = data.session?.access_token; if (!tok) return;
+      await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ to, title, body, url, tag }) });
+    } catch (e) {}
+  }
+  const short = (t, n = 140) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+  const newKeys = (a, b) => Object.keys(b || {}).filter((k) => !(a && k in a));
+  function grown(a, b) { // listas {X:{Y:{list:[...]}}} que sumaron elementos
+    const out = [];
+    for (const x in b || {}) for (const y in b[x] || {}) { const nl = b[x][y]?.list || [], ol = a?.[x]?.[y]?.list || []; if (nl.length > ol.length) out.push(...nl.slice(ol.length).map((it) => ({ x, y, it }))); }
+    return out;
+  }
+  const monthName = (ym) => { const [y, m] = String(ym).split('-').map(Number); try { return new Date(y, m - 1, 1).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }); } catch (e) { return ym; } };
+  async function pushAfter(col, id, prev, next, replaced) {
+    if (window.TA_quiet || !profile || !next) return;
+    try {
+      if (profile.role === 'client' && col === 'logs') {
+        if (!cache.clients?.has(profile.client_code)) await loadDoc('clients', profile.client_code).catch(() => {});
+        const name = cache.clients?.get(profile.client_code)?.name || 'Tu cliente';
+        for (const P of Object.keys(next.checks || {})) for (const k of newKeys(prev?.checks?.[P], next.checks[P])) {
+          const c = next.checks[P][k]; let col2 = null;
+          try { const all = []; for (const q in next.checks) for (const r in next.checks[q]) if (next.checks[q][r]?.idx != null) all.push(next.checks[q][r]); col2 = window.light ? window.light(c, all)?.col : null; } catch (e) {}
+          if (col2 === 'Rojo') pushSend('trainer', '🔴 Chequeo en rojo: ' + name, `Sueño ${c.sleep ?? '-'}, estrés ${c.stress ?? '-'}, fatiga ${c.fatigue ?? '-'}, dolor ${c.pain ?? '-'}. Habla con tu cliente antes de que entrene.`, '/#bandeja', 'rojo-' + profile.client_code);
+        }
+        for (const g of grown(prev?.chat, next.chat)) pushSend('trainer', '💬 ' + name, short(g.it?.t), '/#bandeja');
+        for (const g of grown(prev?.qa, next.qa)) pushSend('trainer', '❓ Duda de ' + name, short(g.it?.t), '/#bandeja');
+        for (const P of Object.keys(next.plans || {})) for (const k of Object.keys(next.plans[P] || {})) {
+          const n = String(next.plans[P][k]?.note || '').trim(); const o = String(prev?.plans?.[P]?.[k]?.note || '').trim();
+          if (n && n !== o) { const [w, d, e] = k.split('-').map(Number); const ex = cache.plans?.get(P)?.weeks?.[w]?.days?.[d]?.ex?.[e]?.n; pushSend('trainer', '📝 Observación de ' + name, (ex ? ex + ': ' : '') + short(n), '/#bandeja'); }
+        }
+      }
+      if (profile.role === 'trainer') {
+        if (col === 'chat') for (const k of newKeys(prev?.items, next.items)) pushSend([id], '💬 Mensaje de tu entrenador', short(next.items[k]?.t), '/');
+        if (col === 'ans') for (const k of newKeys(prev?.items, next.items)) pushSend([id], '💬 Tu entrenador respondió tu duda', short(next.items[k]?.t), '/');
+        if (col === 'msgs' && !prev && next.text) pushSend(next.to === 'all' ? 'all' : [].concat(next.to || []), '📣 Mensaje de tu entrenador', short(next.text), '/');
+        if (col === 'plans' && replaced && JSON.stringify(prev) !== JSON.stringify(next)) {
+          const [code, ym] = id.split('__'); const key = 'taPushPlan:' + id; const last = +LS.get(key) || 0;
+          if (code && ym && Date.now() - last > 15 * 60e3) { LS.set(key, String(Date.now())); pushSend([code], '📅 Tu plan está listo', `Tu entrenador ${prev ? 'actualizó' : 'cargó'} tu plan de ${monthName(ym)}.`, '/', 'plan-' + id); }
+        }
+      }
+    } catch (e) { console.warn('aviso', e); }
+  }
+
   const NS = { db, user, assets, downloads };
   window.claude = Object.freeze({ use: async (name) => { await ready; return NS[name] || null; } });
-  window.TA = Object.freeze({ signOut, sb, get role() { return profile?.role; }, get code() { return profile?.client_code; } });
+  window.TA = Object.freeze({ signOut, sb, pushPrompt: () => pushPrompt(true), pushOff: () => pushOff(false), get role() { return profile?.role; }, get code() { return profile?.client_code; } });
 })();

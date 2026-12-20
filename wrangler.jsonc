@@ -1,5 +1,18 @@
 {
   "name": "trainerapp",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public", "not_found_handling": "single-page-application" }
+  "main": "./src/worker.js",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Datos públicos. La clave privada de avisos (VAPID_PRIVATE) va como Secret en Cloudflare, nunca aquí.
+  "vars": {
+    "SUPABASE_URL": "https://kddpdzcaehfjwtrdbekh.supabase.co",
+    "SUPABASE_KEY": "sb_publishable__095FzFu3IxekB6j6YpGzA_6BhlA4Sg",
+    "VAPID_PUBLIC": "BJioj5ANZDnYaxds_bgjuYaNPc1bNPwr3W7-L_-XTYnm5HJ8xuJOlboT9rFCa9j0tCMNPS93iH5QN8a6ti9TDuc",
+    "VAPID_SUBJECT": "https://trainerapp.mateodemiguelmacagno.workers.dev"
+  }
 }

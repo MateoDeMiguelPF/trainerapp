@@ -147,3 +147,51 @@ grant select, insert, update, delete on public.docs to authenticated;
 grant execute on function public.is_trainer(), public.my_code(), public.ensure_profile(), public.claim_code(text),
   public.jsonb_deep_merge(jsonb, jsonb), public.can_read(text, text, jsonb), public.can_write(text, text, jsonb),
   public.doc_merge(text, text, jsonb) to authenticated;
+-- ===== Avisos al celular (Web Push) =====
+create table if not exists public.push_subs (
+  endpoint text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.push_subs enable row level security;
+drop policy if exists push_own on public.push_subs;
+create policy push_own on public.push_subs for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Guardar o quitar el celular del usuario
+create or replace function public.push_save(sub jsonb) returns void
+language sql security definer set search_path = public as $$
+  insert into push_subs (endpoint, user_id, p256dh, auth)
+  values (sub->>'endpoint', auth.uid(), sub->'keys'->>'p256dh', sub->'keys'->>'auth')
+  on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+$$;
+create or replace function public.push_delete(p_endpoint text) returns void
+language sql security definer set search_path = public as $$
+  delete from push_subs where endpoint = p_endpoint and user_id = auth.uid();
+$$;
+
+-- A quién puede avisar quien llama: un cliente, solo al entrenador; el entrenador, a sus clientes
+create or replace function public.push_targets(p_to jsonb) returns table (endpoint text, p256dh text, auth text)
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return; end if;
+  if public.is_trainer() then
+    return query select s.endpoint, s.p256dh, s.auth from push_subs s join profiles p on p.user_id = s.user_id
+      where p.role = 'client' and s.user_id <> auth.uid()
+        and (p_to = '"all"'::jsonb or (jsonb_typeof(p_to) = 'array' and p.client_code in (select jsonb_array_elements_text(p_to))));
+  else
+    return query select s.endpoint, s.p256dh, s.auth from push_subs s join profiles p on p.user_id = s.user_id
+      where p.role = 'trainer';
+  end if;
+end $$;
+
+-- Borra celulares que ya no existen (el servicio de avisos respondió 404/410)
+create or replace function public.push_gone(p_endpoints text[]) returns void
+language sql security definer set search_path = public as $$
+  delete from push_subs where endpoint = any(p_endpoints);
+$$;
+
+grant select, insert, update, delete on public.push_subs to authenticated;
+grant execute on function public.push_save(jsonb), public.push_delete(text), public.push_targets(jsonb), public.push_gone(text[]) to authenticated;
