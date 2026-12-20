@@ -79,7 +79,7 @@ header button.on{background:var(--red);color:var(--onred)}
 .hoyx h4{font:700 22px "Barlow Condensed",sans-serif;margin:18px 0 6px}
 /* barra de abajo (celular) */
 .sess svg,#hx svg{width:24px;height:24px;flex:none}
-#cbar{display:none}
+#cbar{display:none}body.tmopen #cbar.on,body.tmopen #hx{display:none!important}
 #hx{display:none;gap:4px}#hx button{background:transparent;color:#fff;min-width:44px;padding:0 8px}
 @media(max-width:899px){
   body.cmode #navTog,body.cmode #side,body.cmode #sideBg{display:none!important}
@@ -166,7 +166,14 @@ svg.ch{width:100%;display:block;overflow:visible}.gl{stroke:var(--line);stroke-w
 #tm .tmok{min-height:48px;border-radius:12px;font-size:20px;padding:0}
 #tm .tmset.ok .tmok{background:var(--red);color:#000;border-color:var(--red)}
 #tm .tmnav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:2}
-#tm .tmnav button{flex:1;min-height:54px;font-size:17px}
+#tm .tmnav button{flex:1;min-height:58px;font-size:18px}#tm .tmnav button:first-child{flex:0 0 64px}#tm .tmnav .tmgo{font:800 19px "Barlow Condensed",sans-serif;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
+#done2{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:calc(40px + env(safe-area-inset-top)) 20px 40px}
+#done2 .in{max-width:520px;margin:0 auto;text-align:center}
+#done2 .ok{width:112px;height:112px;margin:10px auto 20px;border-radius:50%;background:var(--red);color:var(--onred);display:grid;place-items:center}#done2 .ok svg{width:52px;height:52px;stroke-width:3}
+#done2 h2{font-size:clamp(38px,10vw,52px);text-transform:uppercase}#done2 .sub{color:var(--mute);margin:8px 0 4px;font-size:18px}#done2 .ld{color:var(--mute);margin:0 0 22px}
+#done2 .rec{text-align:left;border:2px solid var(--red);border-radius:22px;padding:18px;background:var(--card);margin-bottom:16px}#done2 .rec h3{color:var(--greenink);font-size:24px;text-transform:uppercase;margin-bottom:8px}
+#done2 .rec li{display:flex;justify-content:space-between;gap:12px;padding:5px 0}#done2 .rec b{white-space:nowrap}
+#done2 .back{width:100%;min-height:62px;border-radius:18px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;margin-top:10px}
 #tm video{width:100%;border-radius:14px;margin-top:10px;background:#000}
 #tm .tmdots{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}#tm .tmdots button{width:34px;min-height:34px;padding:0;border-radius:50%;font-size:13px}
 #tm .tmdots button.d{background:var(--red);color:#000;border-color:var(--red)}#tm .tmdots button.on{outline:3px solid var(--ink);outline-offset:1px}
@@ -1345,8 +1352,8 @@ function modal(html){$('#modal').innerHTML=html?`<div class="modal" data-a="clos
 let TM=null;
 function tmEx(){const p=S.plans[TM.P];const d=p?.weeks?.[TM.w]?.days?.[TM.di];return d?d.ex.map((e,ei)=>({e,ei})).filter(x=>x.e.n):[]}
 function tmOpen(P,di){S.week=S.week??0;TM={P,di,w:S.week,i:0,vid:false};const xs=tmEx();if(!xs.length){TM=null;return}
-  const k=x=>TM.w+'-'+di+'-'+x.ei,f=xs.findIndex(x=>!(getLog('plans',P,k(x))||{}).done);TM.i=f<0?xs.length-1:f;tmRender();document.body.style.overflow='hidden'}
-function tmClose(silent){if(!TM)return;tmFlush();TM=null;$('#tm').hidden=true;$('#tm').innerHTML='';document.body.style.overflow='';if(!silent)render()}
+  const k=x=>TM.w+'-'+di+'-'+x.ei,f=xs.findIndex(x=>!(getLog('plans',P,k(x))||{}).done);TM.i=f<0?xs.length-1:f;tmRender();document.body.style.overflow='hidden';document.body.classList.add('tmopen')}
+function tmClose(silent){if(!TM)return;tmFlush();TM=null;$('#tm').hidden=true;$('#tm').innerHTML='';document.body.style.overflow='';document.body.classList.remove('tmopen');if(!silent)render()}
 function tmFlush(){document.querySelectorAll('#tm input[data-sf]').forEach(i=>{if(i.dataset.dirty){delete i.dataset.dirty;i.dispatchEvent(new Event('change',{bubbles:true}))}})}
 function tmRender(){
   if(!TM)return;const xs=tmEx(),n=xs.length;if(!n){tmClose();return}
@@ -1367,8 +1374,8 @@ function tmRender(){
   ${Array.from({length:nS},(_,si)=>{const st=sets[si]||{},ok=!!st.ok;return `<div class="tmset ${ok?'ok':''}"><span>Serie ${si+1}</span>${wgt?`<div class="kgbox"><button data-a="tmKg" data-si="${si}" data-d="-2.5" aria-label="Restar 2,5 kg">−</button><input id="tmkg${si}" inputmode="decimal" data-lp="${esc(P)}" data-lk="${esc(key)}" data-si="${si}" data-sf="kg" data-norest="1" data-rest="${rs||''}" data-n="${esc(e.n)}" value="${esc(st.kg)}" placeholder="kg" aria-label="Serie ${si+1} kg usados"><button data-a="tmKg" data-si="${si}" data-d="2.5" aria-label="Sumar 2,5 kg">+</button></div>`:`<span class="note">${esc(R0||'')}</span>`}<button class="tmok" data-a="tmSet" data-si="${si}" aria-pressed="${ok}" aria-label="Serie ${si+1} hecha">✓</button></div>`}).join('')}
   <input style="margin-top:14px" data-lp="${esc(P)}" data-lk="${esc(key)}" data-lf="note" value="${esc(en.note)}" placeholder="Comentario para tu entrenador (opcional)" aria-label="Comentario">
   <div class="tmdots" aria-label="Ejercicios del día">${xs.map((x,j)=>`<button class="${(getLog('plans',P,TM.w+'-'+di+'-'+x.ei)||{}).done?'d':''} ${j===TM.i?'on':''}" data-a="tmGo" data-i="${j}" aria-label="Ir al ejercicio ${j+1}: ${esc(x.e.n)}">${j+1}</button>`).join('')}</div>
-  ${last&&pend?`<p class="note" style="margin-top:12px">Te ${pend===1?'falta 1 ejercicio':'faltan '+pend+' ejercicios'} por marcar. Tócalos arriba para completarlos.</p>`:''}</div>
-  <div class="tmnav"><button data-a="tmPrev" ${TM.i?'':'disabled'}>← Anterior</button>${last?`<button class="pri" data-a="tmEnd">${pend?'✓ Hecho':'Terminar entrenamiento'}</button>`:`<button class="pri" data-a="tmNext">Siguiente →</button>`}</div>`;
+  </div>
+  <div class="tmnav"><button data-a="tmPrev" ${TM.i?'':'disabled'}>←</button>${!en.done?`<button class="ghost" data-a="tmDone">✓ Marcar ejercicio hecho</button>`:pend?`<button class="pri tmgo" data-a="tmNext">Siguiente ejercicio →</button>`:`<button class="pri tmgo" data-a="tmEnd">Terminar entrenamiento</button>`}</div>`;
   $('#tm').hidden=false;
 }
 function tmMarkDone(){const xs=tmEx(),x=xs[TM.i];if(!x)return;const key=TM.w+'-'+TM.di+'-'+x.ei,en=getLog('plans',TM.P,key)||{};if(!en.done)setLog('plans',TM.P,key,{done:true})}
@@ -1438,8 +1445,20 @@ function rpeModal(P,di){
   <p id="rpeErr" class="err" hidden>Elige un número del 0 al 10.</p>
   <div class="row" style="margin-top:12px"><button type="button" data-a="closeM">Volver</button><button class="pri" type="submit">Terminar entrenamiento</button></div></form>`);
 }
-function finishCongrats(cidF,bef){
-  modal(`<div style="text-align:center"><div style="font-size:56px;line-height:1">🎉</div><h2 style="margin-top:8px">¡Felicitaciones!</h2><p style="font-size:18px">Has terminado tu entrenamiento.<br>Descansa bien para el próximo.</p>${(()=>{const aft=achievements(cidF,src2()),nb=aft.badges.filter((x,i)=>x.ok&&!bef.badges[i].ok);return (aft.full>bef.full?'<p class="dl up" style="display:inline-block;font-size:15px">✅ ¡Completaste la semana!</p>':'')+(nb.length?`<div class="badges" style="margin-top:10px">${nb.map(x=>`<div class="bdg ok"><span>${x.ico}</span><b>${esc(x.t)}</b><small>¡Nueva medalla!</small></div>`).join('')}</div>`:'')+(aft.streak?`<p class="note">🔥 Racha: ${aft.streak===1?'1 semana entrenando':aft.streak+' semanas seguidas'}</p>`:'')})()}<button class="pri" data-a="closeM" style="margin-top:8px;min-width:160px">Listo</button></div>`);try{navigator.vibrate?.(200)}catch(e){}
+function sessionPRs(cid,P,w,di){const idx=lastKgIndex(cid,src2()),cur=P.split('__')[1]+'|'+String(w).padStart(2,'0')+'|'+String(di).padStart(2,'0'),d=S.plans[P]?.weeks?.[w]?.days?.[di],out=[];
+  for(const k in idx){const xs=idx[k],now=xs.find(x=>x.ord===cur);if(!now)continue;const before=xs.filter(x=>x.ord<cur);if(!before.length)continue;
+    const m=Math.max(...now.kgs),b=Math.max(...before.flatMap(x=>x.kgs));if(m>b){const e=d?.ex.find(x=>norm(x.n||'')===k);out.push({name:now.name||e?.n||k,kg:m,prev:b,r:e?.r||''})}}
+  return out}
+function finishCongrats(cidF,bef,P,di,load){
+  const aft=achievements(cidF,src2()),nb=aft.badges.filter((x,i)=>x.ok&&!bef.badges[i].ok),prs=P!=null?sessionPRs(cidF,P,S.week,di):[];
+  let el=$('#done2');if(!el){el=document.createElement('div');el.id='done2';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Sesión guardada');document.body.appendChild(el)}
+  el.innerHTML=`<div class="in"><div class="ok">${svg('<path d="M5 12.5l4.5 4.5L19 7"/>')}</div><h2>¡Sesión guardada!</h2><p class="sub">Felicitaciones, terminaste tu entrenamiento. Descansa bien para el próximo.</p>${load?`<p class="ld">Carga de la sesión: <b>${fmt(load)} UA</b></p>`:''}
+    ${prs.length?`<div class="rec"><h3>🏆 Récords personales</h3><ul class="pl">${prs.map(x=>`<li><span>${esc(x.name)}</span><b>${fmt(x.kg)} kg${x.r?' × '+esc(x.r):''}</b></li>`).join('')}</ul></div>`:''}
+    ${aft.full>bef.full?'<p class="dl up" style="display:inline-block;font-size:15px">✅ ¡Completaste la semana!</p>':''}
+    ${nb.length?`<div class="badges" style="margin-top:10px">${nb.map(x=>`<div class="bdg ok"><span>${x.ico}</span><b>${esc(x.t)}</b><small>¡Nueva medalla!</small></div>`).join('')}</div>`:''}
+    ${aft.streak?`<p class="note">🔥 Racha: ${aft.streak===1?'1 semana entrenando':aft.streak+' semanas seguidas'}</p>`:''}
+    <button class="pri back" data-a="done2Close">Volver</button></div>`;
+  el.hidden=false;document.body.style.overflow='hidden';el.querySelector('.back').focus();try{navigator.vibrate?.(200)}catch(e){}
 }
 function checkModal(P,di){
   if(getLog('checks',P,S.week+'-'+di))return;
@@ -1578,7 +1597,7 @@ document.addEventListener('submit',async ev=>{
     saveFile(('Informe '+(c?.name||cid)+' '+mName(m)).replace(/[\\/:*?"<>|]/g,'')+'.html',reportHTML(cid,m,cm),'Informe descargado. Ábrelo para imprimirlo o guardarlo como PDF.');return}
   if(id==='rpeForm'){const P=ev.target.dataset.p,di=+ev.target.dataset.d,v=$('#rpeV').value;if(v===''){$('#rpeErr').hidden=false;return}
     const rpe=+v,min=Math.max(1,Math.min(300,Math.round(+$('#rpeMin').value||0)))||60,cidF=P.split('__')[0],bef=achievements(cidF,src2());
-    setLog('checks',P,S.week+'-'+di,{fin:new Date().toISOString(),rpe,min,load:rpe*min});clearInterval(restT);$('#rest').hidden=true;tmClose(true);modal('');render();finishCongrats(cidF,bef);return}
+    setLog('checks',P,S.week+'-'+di,{fin:new Date().toISOString(),rpe,min,load:rpe*min});clearInterval(restT);$('#rest').hidden=true;tmClose(true);modal('');render();finishCongrats(cidF,bef,P,di,rpe*min);return}
   if(id==='checkForm'){const P=ev.target.dataset.p,di=+ev.target.dataset.d,v=i=>+$(i).value;if(getLog('checks',P,S.week+'-'+di)){modal('');return}
     const c={sleep:v('#hSleep'),stress:v('#hStress'),fatigue:v('#hFat'),pain:v('#hPain'),tqr:v('#hTqr'),hours:$('#hHours').value.trim(),date:TODAY};c.idx=c.sleep+c.stress+c.fatigue+c.pain;
     setLog('checks',P,S.week+'-'+di,c);modal('');render()}
@@ -1627,8 +1646,10 @@ document.addEventListener('click',async ev=>{
     case 'tmVid':TM.vid=!TM.vid;tmRender();break;
     case 'tmGo':tmFlush();TM.i=+b.dataset.i;TM.vid=false;tmRender();$('#tm').scrollTop=0;break;
     case 'tmPrev':tmFlush();if(TM.i>0)TM.i--;TM.vid=false;tmRender();$('#tm').scrollTop=0;break;
-    case 'tmNext':tmFlush();tmMarkDone();TM.i++;TM.vid=false;tmRender();$('#tm').scrollTop=0;break;
-    case 'tmEnd':{tmFlush();tmMarkDone();const xs=tmEx(),P=TM.P,di=TM.di,left=xs.findIndex(x=>!(getLog('plans',P,TM.w+'-'+di+'-'+x.ei)||{}).done);if(left>=0){TM.i=left;tmRender();break}tmClose();rpeModal(P,di);break}
+    case 'done2Close':{const el=$('#done2');if(el){el.hidden=true;el.innerHTML=''}document.body.style.overflow='';render();scrollTo(0,0);break}
+    case 'tmDone':{tmFlush();const xs=tmEx(),x=xs[TM.i],key=TM.w+'-'+TM.di+'-'+x.ei,en=getLog('plans',TM.P,key)||{},nS=document.querySelectorAll('#tm .tmset').length,sets=clone(en.sets||[]);for(let j=0;j<nS;j++){sets[j]=sets[j]||{kg:''};sets[j].ok=true}setLog('plans',TM.P,key,{sets,done:true});tmRender();break}
+    case 'tmNext':{tmFlush();const xs=tmEx(),isD=x=>(getLog('plans',TM.P,TM.w+'-'+TM.di+'-'+x.ei)||{}).done;let nx=xs.findIndex((x,j)=>j>TM.i&&!isD(x));if(nx<0)nx=xs.findIndex(x=>!isD(x));TM.i=nx<0?Math.min(TM.i+1,xs.length-1):nx;TM.vid=false;tmRender();$('#tm').scrollTop=0;break}
+    case 'tmEnd':{tmFlush();const xs=tmEx(),P=TM.P,di=TM.di,left=xs.findIndex(x=>!(getLog('plans',P,TM.w+'-'+di+'-'+x.ei)||{}).done);if(left>=0){TM.i=left;tmRender();break}tmClose();rpeModal(P,di);break}
     case 'tmKg':{const inp=$('#tmkg'+b.dataset.si);if(!inp)break;let base=kgN(inp.value);if(base==null){const xs=tmEx(),x=xs[TM.i],lk=lastKg(lastKgIndex(TM.P.split('__')[0],src2()),x.e.n,TM.P,TM.w,TM.di);base=lk?(lk.kgs[+b.dataset.si]??lk.kgs[lk.kgs.length-1]):(+b.dataset.si>0?kgN($('#tmkg'+(+b.dataset.si-1))?.value):null)??0;if(+b.dataset.d>0&&lk){inp.value=fmt(base);inp.dataset.dirty=1;break}}
       inp.value=fmt(Math.max(0,Math.round((base+ +b.dataset.d)*4)/4));inp.dataset.dirty=1;break}
     case 'tmSet':{const si=+b.dataset.si,inp=$('#tmkg'+si);if(inp&&inp.dataset.dirty){delete inp.dataset.dirty;inp.dispatchEvent(new Event('change',{bubbles:true}))}
