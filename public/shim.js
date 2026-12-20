@@ -90,8 +90,14 @@
 
   let resolveReady; const ready = new Promise((r) => (resolveReady = r)); let started = false;
   async function afterLogin() {
-    const { data, error } = await sb.from('profiles').select('role,client_code').eq('user_id', session.user.id).maybeSingle();
-    if (error || !data) { authScreen(`<form>${brand}<p>No se pudo cargar tu cuenta. Revisa tu conexión y recarga la página.</p></form>`); return; }
+    let { data, error } = await sb.from('profiles').select('role,client_code').eq('user_id', session.user.id).maybeSingle();
+    if (!error && !data) { const r = await sb.rpc('ensure_profile'); if (!r.error) ({ data, error } = await sb.from('profiles').select('role,client_code').eq('user_id', session.user.id).maybeSingle()); else error = r.error; }
+    if (error || !data) {
+      const miss = /relation|does not exist|schema cache|function/i.test(error?.message || '');
+      const el = authScreen(`<form>${brand}<p>${miss ? 'Falta crear la base de datos: pega el archivo schema.sql en Supabase → SQL Editor y toca Run. Después recarga esta página.' : 'No se pudo cargar tu cuenta. Revisa tu conexión y recarga la página.'}</p><div class="err">${esc(error?.message || '')}</div><button class="lnk" type="button" id="taOut">Salir</button></form>`);
+      el.querySelector('#taOut').onclick = () => signOut();
+      return;
+    }
     profile = data;
     if (profile.role === 'client' && !profile.client_code) { showCode(); return; }
     if (profile.role === 'client') { try { localStorage.setItem('myCode', JSON.stringify(profile.client_code)); } catch (e) {} }
@@ -100,15 +106,21 @@
   }
   async function signOut() { await sb.auth.signOut(); try { localStorage.removeItem('myCode'); } catch (e) {} location.hash = ''; location.reload(); }
 
+  // Importante: no llamar a Supabase dentro de este aviso (se traba); se difiere con setTimeout
+  let decided = false;
   sb.auth.onAuthStateChange((ev, s) => {
-    if (ev === 'PASSWORD_RECOVERY') { session = s; showNewPassword(); return; }
-    if (ev === 'SIGNED_IN' && !session) { session = s; afterLogin(); }
-    if (ev === 'SIGNED_OUT') session = null;
+    setTimeout(() => {
+      if (ev === 'PASSWORD_RECOVERY') { decided = true; session = s; showNewPassword(); return; }
+      if (ev === 'SIGNED_OUT') { session = null; return; }
+      if ((ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN') && !decided) {
+        if (/type=recovery/.test(location.hash)) return;
+        decided = true;
+        if (s) { session = s; afterLogin(); } else showLogin('in');
+      }
+      if (ev === 'SIGNED_IN' && s && !session) { session = s; afterLogin(); }
+    }, 0);
   });
-  sb.auth.getSession().then(({ data }) => {
-    if (/type=recovery/.test(location.hash)) return;
-    if (data.session) { session = data.session; afterLogin(); } else showLogin('in');
-  });
+  setTimeout(() => { if (!decided) { decided = true; sb.auth.getSession().then(({ data }) => { if (data.session) { session = data.session; afterLogin(); } else showLogin('in'); }).catch(() => showLogin('in', 'No se pudo conectar. Revisa tu internet.')); } }, 4000);
 
   /* ---------- base de datos ---------- */
   const deep = (o) => (o && typeof o === 'object' ? Object.freeze(Array.isArray(o) ? o.map(deep) : Object.fromEntries(Object.entries(o).map(([k, v]) => [k, deep(v)]))) : o);

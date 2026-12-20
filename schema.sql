@@ -44,6 +44,16 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- Crea el perfil si la cuenta se hizo antes de crear la base
+create or replace function public.ensure_profile() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return; end if;
+  insert into profiles(user_id, role)
+  values (auth.uid(), case when exists(select 1 from profiles where role='trainer') then 'client' else 'trainer' end)
+  on conflict do nothing;
+end $$;
+
 -- El cliente vincula su cuenta con el código que le dio el entrenador
 create or replace function public.claim_code(code text) returns text
 language plpgsql security definer set search_path = public as $$
