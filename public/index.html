@@ -1144,6 +1144,7 @@ function pmBox(cid){const sn=waSent(),L=waList().filter(a=>a.cid===cid&&!sn[a.id
   return `<div class="pm"><b>📤 Por mandar</b>${L.map(a=>`<div class="pmi wa-${a.tone}"><div><span class="wak">${esc(a.kind)}</span> <small class="note">${esc(a.info)}</small></div><textarea rows="2" data-watxt="${esc(a.id)}" data-cid="${esc(cid)}">${esc(a.text)}</textarea><div class="bar"><button class="pri sm" data-a="waChat" data-id="${esc(a.id)}" data-cid="${esc(cid)}">Enviar por el chat</button><a class="ghost wabtn sm" target="_blank" rel="noopener" data-walink="${esc(a.id)}" href="${esc(waUrl(cid,a.text))}">WhatsApp</a><button class="ghost sm" data-a="waDone" data-id="${esc(a.id)}">Descartar</button></div></div>`).join('')}</div>`}
 function inboxHTML(){
   if(S.inboxMode==='bulk')return msgHTML();
+  if(S.chatWith)qaSeen(S.chatWith);
   const ap=alertPending(),sn=waSent(),wl=waList().filter(a=>!sn[a.id]);
   const cnt=c=>({un:chatUnreadT(c.id),al:ap.filter(a=>a.cid===c.id).length,pm:wl.filter(a=>a.cid===c.id).length});
   const lastAt=c=>[chatOf(c.id).map(m=>String(m.at)).pop()||'',...ap.filter(a=>a.cid===c.id).map(a=>String(a.at))].sort().pop()||'';
@@ -1230,6 +1231,8 @@ function alertList(){
   }
   return out.sort((a,b)=>b.at.localeCompare(a.at));
 }
+/* las dudas dejan de contar como pendientes en cuanto el entrenador abre el chat de ese cliente (pedido de Mateo) */
+function qaSeen(cid){try{const o=alSeen();let ch=false;for(const q of qaAll(cid)){const k='qa-'+q.id;if(!o[k]){o[k]=TODAY;ch=true}}if(ch)localStorage.setItem('alSeen',JSON.stringify(o))}catch(e){}}
 function alertPending(){try{const s0=alSeen();return alertList().filter(a=>!s0[a.id])}catch(e){return []}}
 let alKnown=null;
 function alertCheckNew(){if(!S.trainer||S.asClient)return;const ids=alertPending();if(alKnown===null||performance.now()<5000){alKnown=new Set(ids.map(a=>a.id));return}
@@ -1240,7 +1243,7 @@ function alertHTML(){
   const card=a=>{const ph=waPhone(a.cid);return `<li class="wa wa-${a.tone}"><div><span class="wak">${esc(a.kind)}</span> <b>${esc(a.title)}</b><br><small class="note">${esc(a.info)}</small></div>
   <p style="margin:0">${esc(a.det)}</p>${a.qid?`<form class="qaf" data-cid="${esc(a.cid)}" data-qid="${esc(a.qid)}"><textarea rows="2" required placeholder="Escribe tu respuesta…" aria-label="Respuesta"></textarea><button class="pri">Responder en la app</button></form>`:''}
   <div class="bar"><a class="pri wabtn" target="_blank" rel="noopener" href="${esc(waUrl(a.cid,a.text))}">Escribirle por WhatsApp</a><button type="button" class="ghost" data-a="alGo" data-id="${esc(a.cid)}">Ver su progreso</button><button type="button" class="ghost" data-a="alDone" data-id="${esc(a.id)}">✓ Ya lo vi</button></div>${ph?'':'<small class="note">Sin teléfono: agrégalo en su Diagnóstico para abrir su chat directo.</small>'}</li>`};
-  return `<div class="wrap"><h2 style="font-size:34px">Alertas</h2><p class="note" style="margin:2px 0 0">Te aviso cuando un cliente tiene el chequeo diario en rojo, deja una observación en un ejercicio (últimos 14 días) o te hace una duda. Las dudas se van al responderlas; el resto, al tocar "Ya lo vi".</p>${demo?'<div class="banner" style="margin-top:12px">Modo demostración: nada se guarda.</div>':''}
+  return `<div class="wrap"><h2 style="font-size:34px">Alertas</h2><p class="note" style="margin:2px 0 0">Te aviso cuando un cliente tiene el chequeo diario en rojo, deja una observación en un ejercicio (últimos 14 días) o te hace una duda. Las dudas se van al abrir el chat de ese cliente o al responderlas; el resto, al tocar "Ya lo vi".</p>${demo?'<div class="banner" style="margin-top:12px">Modo demostración: nada se guarda.</div>':''}
   ${pend.length?`<ul class="walist" style="margin-top:14px">${pend.map(card).join('')}</ul>`:'<p class="note sec" style="max-width:760px;margin-top:14px">No tienes alertas pendientes. 👌</p>'}</div>`;
 }
 
@@ -1743,7 +1746,7 @@ document.addEventListener('click',async ev=>{
       modal(`<h2>Enviar a ${esc(c.name)}</h2><p>Comparte el enlace de esta app con tu cliente desde el botón Compartir de Claude, con permiso de colaborador (Contributor) para que pueda anotar sus series. Luego mándale su código:</p><p class="code">${esc(c.id)}</p><textarea id="shareTxt" readonly>${esc(txt)}</textarea><div class="bar" style="margin-top:12px"><button class="pri" data-a="copyTxt">Copiar mensaje</button><button class="ghost" data-a="closeM">Cerrar</button></div>`);break}
     case 'navTog':S.navOpen=!S.navOpen;if(innerWidth>=900)store.set('navOpen',S.navOpen);render();break;
     case 'navClose':S.navOpen=false;if(innerWidth>=900)store.set('navOpen',false);render();break;
-    case 'ibOpen':S.chatWith=b.dataset.id;S.inboxMode=null;chatMark('chatSeenT',b.dataset.id);go('bandeja');scrollTo(0,0);break;
+    case 'ibOpen':S.chatWith=b.dataset.id;if(S.trainer)qaSeen(S.chatWith);S.inboxMode=null;chatMark('chatSeenT',b.dataset.id);go('bandeja');scrollTo(0,0);break;
     case 'planNext':S.clOpen=false;S.clientId=b.dataset.id;S.month=b.dataset.m||mShift(CUR,1);S.week=0;S.draft=null;S.dirty=false;S.tab='plan';go('entrenador');scrollTo(0,0);break;
     case 'ibF':S.ibF=b.dataset.f;render();break;
     case 'inboxBulk':S.inboxMode='bulk';render();scrollTo(0,0);break;
@@ -1752,7 +1755,7 @@ document.addEventListener('click',async ev=>{
     case 'qaReplyX':S.replyQ=null;render();break;
     case 'alAll':{const o=alSeen();for(const a of alertPending().filter(a=>a.cid===b.dataset.id&&!a.qid))o[a.id]=TODAY;localStorage.setItem('alSeen',JSON.stringify(o));render();break}
     case 'waChat':{const ta=document.querySelector(`[data-watxt="${b.dataset.id.replace(/"/g,'')}"]`),t=(ta?.value||'').trim();if(!t)break;await chatSend(b.dataset.cid,'trainer',t);const o=waSent();o[b.dataset.id]=TODAY;localStorage.setItem('waSent',JSON.stringify(o));render();flash('Aviso enviado por el chat.');break}
-    case 'chatWith':S.chatWith=b.dataset.id;chatMark('chatSeenT',S.chatWith);render();setTimeout(()=>$('#chatText')?.focus(),30);break;
+    case 'chatWith':S.chatWith=b.dataset.id;if(S.trainer)qaSeen(S.chatWith);chatMark('chatSeenT',S.chatWith);render();setTimeout(()=>$('#chatText')?.focus(),30);break;
     case 'chatBack':S.chatWith=null;render();break;
     case 'qaAsk':modal(`<h2>Tengo una duda</h2><p class="note">Sobre <b>${esc(b.dataset.n)}</b>. Tu entrenador te responde aquí, debajo del ejercicio.</p><form id="qaForm" data-p="${esc(b.dataset.p)}" data-k="${esc(b.dataset.k)}" data-n="${esc(b.dataset.n)}"><textarea id="qaText" rows="3" required placeholder="Ej. ¿Hasta dónde tengo que bajar?"></textarea><div class="bar" style="margin-top:10px"><button class="pri">Enviar duda</button><button type="button" class="ghost" data-a="closeM">Cancelar</button></div></form>`);setTimeout(()=>$('#qaText')?.focus(),30);break;
     case 'alDone':{const o=alSeen();o[b.dataset.id]=TODAY;localStorage.setItem('alSeen',JSON.stringify(o));render();break}
