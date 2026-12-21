@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--card:light-dark(#f3f3f1,#1c1f23);--line:light-dark(#dcdcd8,#2e3238);--ink:light-dark(#15171a,#eef0f2);--mute:light-dark(#5d6168,#a3a8b0);--red:#1fd65f;--onred:#06140b;--greenink:light-dark(#0b7a34,#3ee07a);--redink:light-dark(#b81d16,#ff6a5f);--iron:light-dark(#15171a,#0a0b0d);--s1:light-dark(#257de0,#338ced)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0b0d);--card:light-dark(#f3f3f1,#17191d);--line:light-dark(#dcdcd8,#2e3238);--ink:light-dark(#15171a,#eef0f2);--mute:light-dark(#5d6168,#a3a8b0);--red:#1fd65f;--onred:#06140b;--greenink:light-dark(#0b7a34,#3ee07a);--redink:light-dark(#b81d16,#ff6a5f);--iron:light-dark(#15171a,#0a0b0d);--chrome:light-dark(#ffffff,#0a0b0d);--chink:light-dark(#15171a,#ffffff);--chline:light-dark(#e2e2de,#2a2d33);--chbtn:light-dark(#f1f1ef,#2a2d33);--chsoft:light-dark(rgba(0,0,0,.06),rgba(255,255,255,.1));--brand:light-dark(#13a84b,#1fd65f);--s1:light-dark(#257de0,#338ced)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -300,10 +300,24 @@ textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px
 .wbar{display:grid;grid-template-columns:110px minmax(0,1fr) 60px;gap:10px;align-items:center;margin-top:8px}.wbar div{height:12px;background:var(--bg);border-radius:6px;overflow:hidden}.wbar i{display:block;height:100%;background:var(--red)}
 .hq{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;align-items:center;margin-top:8px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+
+/* ---------- modo claro / oscuro (botón del sol) ---------- */
+header,#side,#cbar.on,.hero,#tm .tmtop,.msgc,#toast,#rest{background:var(--chrome);color:var(--chink)}
+header{border-bottom:1px solid var(--chline)}header h1 span{color:var(--brand)}
+header button,#side button{background:var(--chbtn);color:var(--chink)}
+#side{border-top-color:var(--chline);border-right:1px solid var(--chline)}#side .sidex{background:transparent;border-color:var(--chline);color:var(--mute)}
+#side .sidetop button,#hx button,#themeTog{background:transparent;color:var(--chink)}
+#themeTog{min-width:44px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center}#themeTog svg,#hx svg{width:24px;height:24px}
+#cbar.on{border-top-color:var(--chline)}#cbar button{color:var(--mute)}#cbar button.on{color:var(--brand)}
+.hero{border-top-color:var(--chline)}.hero .bar button{background:var(--chsoft);color:var(--chink)}
+#tm .tmtop button{color:var(--chink);border-color:var(--chline)}
+.hoyw span,.hoyw button,.stk{background:var(--chsoft);color:var(--chink)}.hoyw button.cur{outline-color:var(--chink)}
+.prog{background:var(--chsoft)}.prog i{background:var(--red)}
+.msgc{border:1px solid var(--line);border-left:5px solid var(--red)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header><button id="navTog" data-a="navTog" hidden aria-label="Mostrar u ocultar el menú" aria-controls="side">☰</button><h1>Trainer<span>App</span></h1><div class="bar" id="roles"></div><div id="hx"></div></header><nav id="cbar" aria-label="Secciones"></nav><nav id="side" hidden aria-label="Menú del entrenador"></nav><div id="sideBg" data-a="navClose" hidden></div>
+<header><button id="navTog" data-a="navTog" hidden aria-label="Mostrar u ocultar el menú" aria-controls="side">☰</button><h1>Trainer<span>App</span></h1><button id="themeTog" data-a="theme" aria-label="Cambiar entre modo claro y oscuro" title="Modo claro / oscuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button><div class="bar" id="roles"></div><div id="hx"></div></header><nav id="cbar" aria-label="Secciones"></nav><nav id="side" hidden aria-label="Menú del entrenador"></nav><div id="sideBg" data-a="navClose" hidden></div>
 <div id="app"><div class="wrap"><p class="note">Cargando tu plan…</p></div></div>
 <div id="modal"></div>
 <div id="pick" role="listbox" hidden></div>
@@ -573,6 +587,10 @@ function clientHTML(){
 
 
 
+/* ---------- modo claro / oscuro ---------- */
+function setTheme(t){if(t)document.documentElement.dataset.theme=t;const dark=(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark';
+  const b=document.getElementById('themeTog');if(b)b.setAttribute('aria-label',dark?'Cambiar a modo claro':'Cambiar a modo oscuro');document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?'#0a0b0d':'#ffffff')}
+try{const t=localStorage.getItem('taTheme');setTheme(t==='light'||t==='dark'?t:undefined)}catch(e){}
 /* ---------- foto de perfil ---------- */
 const PHOTO_OK=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 function photoOf(cid){
@@ -1664,6 +1682,7 @@ document.addEventListener('click',async ev=>{
     case 'tmVid':TM.vid=!TM.vid;tmRender();break;
     case 'tmGo':tmFlush();TM.i=+b.dataset.i;TM.vid=false;tmRender();$('#tm').scrollTop=0;break;
     case 'tmPrev':tmFlush();if(TM.i>0)TM.i--;TM.vid=false;tmRender();$('#tm').scrollTop=0;break;
+    case 'theme':{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),nx=cur==='dark'?'light':'dark';setTheme(nx);try{localStorage.setItem('taTheme',nx)}catch(e){}break}
     case 'photoPick':$('#photoFile').click();break;
     case 'done2Close':{const el=$('#done2');if(el){el.hidden=true;el.innerHTML=''}document.body.style.overflow='';render();scrollTo(0,0);break}
     case 'tmDone':{tmFlush();const xs=tmEx(),x=xs[TM.i],key=TM.w+'-'+TM.di+'-'+x.ei,en=getLog('plans',TM.P,key)||{},nS=document.querySelectorAll('#tm .tmset').length,sets=clone(en.sets||[]);for(let j=0;j<nS;j++){sets[j]=sets[j]||{kg:''};sets[j].ok=true}setLog('plans',TM.P,key,{sets,done:true});tmRender();break}
