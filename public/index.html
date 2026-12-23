@@ -338,7 +338,7 @@ const TODAY=CUR+'-'+pad(now.getDate());
 const mName=m=>{const [y,mm]=m.split('-');return MES[+mm-1]+' '+y};
 const mShift=(m,d)=>{let [y,mm]=m.split('-').map(Number);mm+=d;while(mm>12){mm-=12;y++}while(mm<1){mm+=12;y--}return y+'-'+pad(mm)};
 const pid=(c,m)=>c+'__'+m;
-const BLOCKS=['Movilidad','Core','CEA','DLOP','Balísticos MMII','Balísticos MMSS','Rodilla Dominante','Cadera Dominante','Tracción','Empuje','Otro'];
+const BLOCKS=['Movilidad','Core','CEA','DLOP','Balísticos MMII','Balísticos MMSS','Rodilla Dominante','Cadera Dominante','Tracción','Empuje','Bíceps','Tríceps','Hombro','Otro'];
 const NOLOAD=['Movilidad','Core'];
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const newEx=b=>({b:b||'',n:'',s:'',r:'',rir:'',l:'',rest:'',note:''});
